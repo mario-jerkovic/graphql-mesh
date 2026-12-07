@@ -2,11 +2,10 @@ import { createTenv, type ServeRunner, type Service } from '@e2e/tenv';
 import { fetch } from '@whatwg-node/fetch';
 
 /**
- * Side-by-side Hive Gateway vs Apollo Router for Connectors `http.queryParams`
- * (Building Request URLs → Advanced query parameters docs forms).
+ * Side-by-side Hive Gateway and Apollo Router for Connect `http.queryParams`.
  *
- * Cases that differ from Mesh on master vs Apollo Router are asserted per-runner
- * as explicit known differences (not skipped silently): nested object encoding
+ * Cases where Mesh and Router encode differently are asserted per-runner as
+ * explicit known differences (not skipped silently): nested object encoding
  * and OData `@alias` JSON.stringify.
  */
 describe('Connect queryParams Hive vs Apollo Router', () => {

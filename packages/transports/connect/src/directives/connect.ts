@@ -449,16 +449,15 @@ const defaultQsOptions: IStringifyOptions = {
 };
 
 /**
- * Apollo Connectors `http.queryParams` (Building Request URLs → Advanced query
- * parameters) docs forms, plus Mesh/OpenAPI bake opts:
+ * Connect `http.queryParams` object mapping:
  * - bare `$args` (spread GraphQL args; null omitted)
  * - named fields: `id: $args.ids`, `limit: $(10)`
- * - object / line literals already used by OpenAPI emit
+ * - object / line literals used by OpenAPI emit
  *
  * Null values are omitted. Arrays repeat the parameter name (`id=1&id=2`).
- * Source then connect queryParams append in order without deleting prior keys
- * (Apollo never deduplicates). OpenAPI styles (deepObject / form explode /
- * comma / pre-bracketed `[]`) stay Mesh extensions on top of that object.
+ * Source then connect queryParams append in order without deleting prior keys.
+ * OpenAPI styles (deepObject / form explode / comma / pre-bracketed `[]`) stay
+ * Mesh extensions on top of that object.
  */
 function applyQueryParams(
   fullPath: string,
@@ -524,7 +523,7 @@ function applyQueryParams(
   if (!serialized) {
     return fullPath;
   }
-  // Apollo combines source/connect queryParams in order and never deduplicates.
+  // Source then connect queryParams append in order; duplicate keys are kept.
   const abs = /^https?:\/\//i.test(fullPath);
   const url = abs ? new URL(fullPath) : new URL(fullPath, 'http://mesh.local/');
   const existing = url.search.startsWith('?') ? url.search.slice(1) : url.search;

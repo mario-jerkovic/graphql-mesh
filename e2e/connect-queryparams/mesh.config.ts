@@ -6,11 +6,12 @@ const opts = Opts(process.argv);
 const upstreamPort = opts.getServicePort('upstream', true);
 
 /**
- * Hand-written Connectors subgraph for Hive ↔ Apollo Router queryParams parity.
- * baseURL embeds a shared query param so append-only / no-dedupe can be observed.
+ * Hand-written Connect subgraph for Hive Gateway and Apollo Router queryParams
+ * parity. baseURL embeds a shared query param so append-only / no-dedupe can be
+ * observed.
  *
- * Docs-page forms only: `$args`, `id: $args.ids`, `limit: $(10)`. Nested-object /
- * OData `@alias` cases stay in the suite as explicit known Mesh↔Router differences.
+ * Covered forms: `$args`, `id: $args.ids`, `limit: $(10)`. Nested-object /
+ * OData `@alias` cases stay in the suite as explicit known Mesh/Router differences.
  */
 const SDL = /* GraphQL */ `
   extend schema

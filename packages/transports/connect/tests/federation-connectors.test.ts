@@ -521,7 +521,9 @@ describe('Federation Connectors queryParams / qs bake', () => {
             source: "api"
             http: {
               GET: "/?shared=from-connect-path"
-              queryParams: """shared: $("from-connect-qp")"""
+              queryParams: """
+              shared: $("from-connect-qp")
+              """
             }
             selection: "name"
           )
