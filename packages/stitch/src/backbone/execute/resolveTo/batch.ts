@@ -8,9 +8,13 @@ import {
   type GraphQLOutputType,
 } from 'graphql';
 import { delegateToSchema } from '@graphql-tools/delegate';
-import { getDefinedRootType, isDangerousObjectKey, relocatedError } from '@graphql-tools/utils';
+import {
+  asGetArgumentValuesVariables,
+  getDefinedRootType,
+  isDangerousObjectKey,
+  relocatedError,
+} from '@graphql-tools/utils';
 import { handleMaybePromise, isPromise, type MaybePromise } from '@whatwg-node/promise-helpers';
-import { asGetArgumentValuesVariables } from '../../../variableValues.js';
 import {
   collectEntitiesWithAncestorsAtPath,
   collectUsedVariableNames,
