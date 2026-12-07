@@ -31,8 +31,6 @@ import type { MaybePromise } from '@whatwg-node/promise-helpers';
 import { loadFromModuleExportExpression } from './load-from-module-export-expression.js';
 import { withFilter } from './with-filter.js';
 
-export type { PubSubDirectiveArgs } from '@graphql-mesh/json-selection';
-
 function getTypeByPath(type: GraphQLType, path: string[]): GraphQLNamedType {
   if ('ofType' in type) {
     return getTypeByPath(getNamedType(type), path);
