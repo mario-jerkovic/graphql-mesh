@@ -1433,6 +1433,9 @@
         "result": {
           "type": "string"
         },
+        "selection": {
+          "type": "string"
+        },
         "filterBy": {
           "type": "string"
         },

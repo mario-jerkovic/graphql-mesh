@@ -1624,7 +1624,11 @@ describe('Federation Connectors HTTP / templates', () => {
     const schema = buildSchema(
       /* GraphQL */ `
         ${CONNECTOR_DIRECTIVES}
-        directive @pubsubOperation(subgraph: String, pubsubTopic: String) on FIELD_DEFINITION
+        directive @pubsubOperation(
+          subgraph: String
+          pubsubTopic: String!
+          selection: String
+        ) on FIELD_DEFINITION
         extend schema
           @link(url: "https://specs.graphql-mesh.dev/pubsub/v0.1", import: ["@pubsubOperation"])
 

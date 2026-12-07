@@ -1776,6 +1776,7 @@ export interface AdditionalSubscriptionObject {
   targetFieldName: string;
   pubsubTopic: string;
   result?: string;
+  selection?: string;
   filterBy?: string;
   sourceName?: string;
 }
