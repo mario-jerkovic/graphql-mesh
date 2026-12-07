@@ -449,14 +449,16 @@ const defaultQsOptions: IStringifyOptions = {
 };
 
 /**
- * Minimal queryParams mapping.
- * Supports:
- * - object literal: `{ "foo:bar": $args.foo_bar, limit: $args.limit }`
- * - line form: `limit: $args.limit`
- * Null values are omitted. Array/object encoding follows Hive qs options.
+ * Apollo Connectors `http.queryParams` (Building Request URLs → Advanced query
+ * parameters) docs forms, plus Mesh/OpenAPI bake opts:
+ * - bare `$args` (spread GraphQL args; null omitted)
+ * - named fields: `id: $args.ids`, `limit: $(10)`
+ * - object / line literals already used by OpenAPI emit
  *
- * OpenAPI styles (deepObject / form explode / comma) are baked into
- * `queryParams` at emit time - no per-param runtime options.
+ * Null values are omitted. Arrays repeat the parameter name (`id=1&id=2`).
+ * Source then connect queryParams append in order without deleting prior keys
+ * (Apollo never deduplicates). OpenAPI styles (deepObject / form explode /
+ * comma / pre-bracketed `[]`) stay Mesh extensions on top of that object.
  */
 function applyQueryParams(
   fullPath: string,
@@ -473,23 +475,7 @@ function applyQueryParams(
   if (!queryParamsSelection) {
     return fullPath;
   }
-  const entries = parseQueryParamsEntries(queryParamsSelection);
-  const params: Record<string, any> = {};
-  for (const [key, expr] of entries) {
-    let value = evalQueryParamExpr(expr, vars);
-    if (value == null) continue;
-    // Recover oneOf / sanitized input shapes before serializing
-    const argNameMatch = expr.match(/(?:\$args|\{args)\.(\w+)/);
-    if (argNameMatch && resolveArg) {
-      value = resolveArg(argNameMatch[1], value);
-    }
-    // OData parameter aliases (`@colors`, `@address`) must be one JSON value -
-    // default qs repeat-style would emit `@colors=red&@colors=blue`.
-    if (key.startsWith('@') && value != null && typeof value === 'object') {
-      value = JSON.stringify(value);
-    }
-    params[key] = value;
-  }
+  const params = collectQueryParams(queryParamsSelection, vars, resolveArg);
   if (!Object.keys(params).length) {
     return fullPath;
   }
@@ -538,12 +524,9 @@ function applyQueryParams(
   if (!serialized) {
     return fullPath;
   }
-  // Field-level queryParams override source/global keys (Mesh httpOperation semantics).
+  // Apollo combines source/connect queryParams in order and never deduplicates.
   const abs = /^https?:\/\//i.test(fullPath);
   const url = abs ? new URL(fullPath) : new URL(fullPath, 'http://mesh.local/');
-  for (const key of Object.keys(params)) {
-    url.searchParams.delete(key);
-  }
   const existing = url.search.startsWith('?') ? url.search.slice(1) : url.search;
   url.search = existing ? `?${existing}&${serialized}` : `?${serialized}`;
   if (abs) {
@@ -556,6 +539,53 @@ function applyQueryParams(
     pathPart = pathPart.slice(1);
   }
   return `${pathPart}${url.search}`;
+}
+
+function collectQueryParams(
+  queryParamsSelection: string,
+  vars: {
+    args: Record<string, any>;
+    thisValue: any;
+    env: Record<string, string | undefined>;
+    context: any;
+  },
+  resolveArg?: (argName: string, value: any) => any,
+): Record<string, any> {
+  const trimmed = queryParamsSelection.trim();
+  // Docs: bare `$args` spreads GraphQL arguments; null/undefined omitted.
+  if (trimmed === '$args' || trimmed === '{$args}') {
+    const params: Record<string, any> = {};
+    for (const [key, raw] of Object.entries(vars.args ?? {})) {
+      let value = raw;
+      if (value == null) continue;
+      if (resolveArg && Object.prototype.hasOwnProperty.call(vars.args ?? {}, key)) {
+        value = resolveArg(key, value);
+      }
+      if (value == null) continue;
+      params[key] = value;
+    }
+    return params;
+  }
+
+  const entries = parseQueryParamsEntries(queryParamsSelection);
+  const params: Record<string, any> = {};
+  for (const [key, expr] of entries) {
+    let value = evalQueryParamExpr(expr, vars);
+    if (value == null) continue;
+    // Recover oneOf / sanitized input shapes when the param key matches a GraphQL
+    // arg (`created: $args.created`). Renames like `id: $args.ids` keep the raw value.
+    if (resolveArg && Object.prototype.hasOwnProperty.call(vars.args ?? {}, key)) {
+      value = resolveArg(key, value);
+    }
+    if (value == null) continue;
+    // OData parameter aliases (`@colors`, `@address`) must be one JSON value -
+    // default qs repeat-style would emit `@colors=red&@colors=blue`.
+    if (key.startsWith('@') && typeof value === 'object') {
+      value = JSON.stringify(value);
+    }
+    params[key] = value;
+  }
+  return params;
 }
 
 function parseQueryParamsEntries(selection: string): Array<[string, string]> {
